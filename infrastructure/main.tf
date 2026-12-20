@@ -9,11 +9,19 @@ variable "project_name" {
   }
 }
 variable "bucket_name" { type = string }
+variable "public_http" {
+  type        = bool
+  default     = false
+  description = "Allow anyone to use the unauthenticated CRUD API and UI over HTTP."
+}
 variable "allowed_ingress_cidrs" {
-  type = list(string)
+  type    = list(string)
+  default = []
   validation {
-    condition     = length(var.allowed_ingress_cidrs) > 0 && alltrue([for c in var.allowed_ingress_cidrs : can(cidrnetmask(c)) && !endswith(c, "/0")])
-    error_message = "Specify trusted IPv4 ranges, not the entire internet."
+    condition = var.public_http ? length(var.allowed_ingress_cidrs) == 0 : (
+      length(var.allowed_ingress_cidrs) > 0 && alltrue([for c in var.allowed_ingress_cidrs : can(cidrnetmask(c)) && !endswith(c, "/0")])
+    )
+    error_message = "Set public_http=true without CIDRs, or provide trusted IPv4 ranges with public_http=false."
   }
 }
 variable "backend_image" {
@@ -33,10 +41,6 @@ variable "vm" {
   type    = object({ cores = number, memory_gb = number, disk_gb = number })
   default = { cores = 2, memory_gb = 4, disk_gb = 20 }
 }
-variable "tls" {
-  type    = object({ domain = string, certificate_id = string })
-  default = null
-}
 provider "yandex" {
   cloud_id  = var.cloud_id
   folder_id = var.folder_id
@@ -55,8 +59,7 @@ module "app" {
   bucket      = var.bucket_name
   network     = var.network
   vm          = var.vm
-  allowed     = var.allowed_ingress_cidrs
-  tls         = var.tls
+  allowed     = var.public_http ? ["0.0.0.0/0"] : var.allowed_ingress_cidrs
 }
 # Operator-reviewed commands, never executed by Terraform.
 output "table_write_grant" {
@@ -65,6 +68,7 @@ output "table_write_grant" {
 output "dashboard_id" { value = module.app.dashboard_id }
 output "alert_query" { value = module.app.alert_query }
 output "registry_id" { value = module.registry.id }
+output "backend_image" { value = var.backend_image }
 output "registry_prefix" { value = "cr.yandex/${module.registry.id}" }
 output "runtime_sa" { value = module.app.runtime_sa }
 output "frontend_url" { value = module.app.frontend_url }

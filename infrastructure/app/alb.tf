@@ -34,7 +34,7 @@ resource "yandex_alb_http_router" "main" { name = var.name }
 resource "yandex_alb_virtual_host" "main" {
   name           = var.name
   http_router_id = yandex_alb_http_router.main.id
-  authority      = var.tls == null ? ["*"] : [var.tls.domain]
+  authority      = ["*"]
   dynamic "route" {
     for_each = [
       { name = "api-root", exact = "/api", prefix = null, api = true },
@@ -86,32 +86,7 @@ resource "yandex_alb_load_balancer" "main" {
       }
     }
     http {
-      dynamic "handler" {
-        for_each = var.tls == null ? [1] : []
-        content { http_router_id = yandex_alb_http_router.main.id }
-      }
-      dynamic "redirects" {
-        for_each = var.tls == null ? [] : [1]
-        content { http_to_https = true }
-      }
-    }
-  }
-  dynamic "listener" {
-    for_each = var.tls[*]
-    content {
-      name = "https"
-      endpoint {
-        ports = [443]
-        address {
-          external_ipv4_address { address = local.ip }
-        }
-      }
-      tls {
-        default_handler {
-          certificate_ids = [listener.value.certificate_id]
-          http_handler { http_router_id = yandex_alb_http_router.main.id }
-        }
-      }
+      handler { http_router_id = yandex_alb_http_router.main.id }
     }
   }
   depends_on = [yandex_alb_virtual_host.main]
