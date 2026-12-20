@@ -70,7 +70,7 @@ jobs:
           tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           image=$(./scripts/build-image.sh "$REGISTRY_ID" "$tag")
           echo "image=$image" >> "$GITHUB_OUTPUT"
-          printf 'backend_image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+          printf "backend_image: \`%s\`\n" "$image" >> "$GITHUB_STEP_SUMMARY"
 
   plan:
     needs: [ci, terraform, image]
