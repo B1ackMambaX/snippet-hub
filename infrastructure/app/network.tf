@@ -28,13 +28,10 @@ resource "yandex_vpc_subnet" "alb" {
 resource "yandex_vpc_security_group" "alb" {
   name       = "${var.name}-edge"
   network_id = yandex_vpc_network.main.id
-  dynamic "ingress" {
-    for_each = var.tls == null ? [80] : [80, 443]
-    content {
-      protocol       = "TCP"
-      port           = ingress.value
-      v4_cidr_blocks = var.allowed
-    }
+  ingress {
+    protocol       = "TCP"
+    port           = 80
+    v4_cidr_blocks = var.allowed
   }
   ingress {
     protocol          = "TCP"
