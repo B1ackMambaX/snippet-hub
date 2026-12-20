@@ -1,0 +1,48 @@
+#cloud-config
+package_update: true
+packages: [docker.io, curl, jq, ca-certificates]
+write_files:
+  - path: /etc/snippethub.env
+    permissions: '0600'
+    content: |
+      NODE_ENV=production
+      STORAGE_DRIVER=ydb
+      PORT=4000
+      YDB_ENDPOINT=${endpoint}
+      YDB_DATABASE=${database}
+  - path: /usr/local/sbin/snippethub-start
+    permissions: '0700'
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      image='${image}'
+      if ! docker image inspect "$image" >/dev/null 2>&1; then
+        export DOCKER_CONFIG=$(mktemp -d /run/cr.XXXXXX)
+        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+        curl --noproxy '*' -fsS --max-time 10 -H 'Metadata-Flavor: Google' \
+          http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token \
+          | jq -er .access_token | docker login cr.yandex --username iam --password-stdin
+        docker pull "$image"
+        rm -rf "$DOCKER_CONFIG"
+        unset DOCKER_CONFIG
+        trap - EXIT
+      fi
+      exec docker run --rm --name snippethub --env-file /etc/snippethub.env -p 4000:4000 "$image"
+  - path: /etc/systemd/system/snippethub.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=SnippetHub API
+      Requires=docker.service
+      After=network-online.target docker.service
+      [Service]
+      ExecStart=/usr/local/sbin/snippethub-start
+      ExecStop=/usr/bin/docker stop -t 15 snippethub
+      Restart=always
+      RestartSec=15
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, snippethub.service]

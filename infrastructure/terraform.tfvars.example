@@ -1,0 +1,9 @@
+cloud_id = "REPLACE_CLOUD"
+folder_id = "REPLACE_FOLDER"
+project_name = "snippethub"
+bucket_name = "replace-with-unique-public-ui-bucket"
+allowed_ingress_cidrs = ["192.0.2.1/32"] # Replace documentation address with your trusted public IP.
+backend_image = "" # Set after registry bootstrap and approved push.
+# network = { zone = "ru-central1-a", vm_cidr = "10.10.1.0/24", alb_subnets = { ru-central1-a = "10.10.11.0/24", ru-central1-b = "10.10.12.0/24" } }
+# vm = { cores = 2, memory_gb = 4, disk_gb = 20 }
+# tls = { domain = "hub.example.org", certificate_id = "REPLACE_CERTIFICATE" }
