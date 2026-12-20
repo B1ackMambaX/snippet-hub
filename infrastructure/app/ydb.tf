@@ -1,6 +1,8 @@
 resource "yandex_ydb_database_serverless" "db" {
   name                = "${var.name}-db"
   deletion_protection = true
+  # Discovery may lag behind database creation. Only affects new databases.
+  sleep_after = 180
   lifecycle { prevent_destroy = true }
 }
 resource "yandex_ydb_table" "snippets" {
