@@ -29,7 +29,7 @@ for (const [name, grammar] of Object.entries({
 }))
   hljs.registerLanguage(name, grammar);
 export function Code({ code, language }: Pick<Input, "language" | "code">) {
-  // Only highlight.js output: source text is escaped by its HTML renderer.
+  // Вставляем только результат highlight.js: библиотека экранирует исходный текст.
   const markup = useMemo(
     () => hljs.highlight(code, { language }).value,
     [code, language],

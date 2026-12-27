@@ -1,0 +1,47 @@
+#cloud-config
+package_update: true
+packages: [docker.io, curl, jq, ca-certificates]
+
+write_files:
+  - path: /etc/snippethub.env
+    permissions: '0600'
+    content: |
+      NODE_ENV=production
+      STORAGE_DRIVER=ydb
+      PORT=4000
+      YDB_ENDPOINT=${endpoint}
+      YDB_DATABASE=${database}
+
+  - path: /usr/local/sbin/snippethub-update
+    permissions: '0700'
+    content: |
+      ${indent(6, updater)}
+
+  - path: /etc/systemd/system/snippethub-update.service
+    content: |
+      [Unit]
+      Description=Обновление API SnippetHub
+      Requires=docker.service
+      After=network-online.target docker.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/snippethub-update cr.yandex/${registry}/snippethub:production
+
+  - path: /etc/systemd/system/snippethub-update.timer
+    content: |
+      [Unit]
+      Description=Проверка обновлений SnippetHub каждую минуту
+
+      [Timer]
+      OnActiveSec=10s
+      OnUnitInactiveSec=1min
+      AccuracySec=5s
+
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, snippethub-update.timer]

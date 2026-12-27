@@ -30,7 +30,7 @@ async function openTestDatabase() {
       return new YdbRepository(driver);
     } catch (e) {
       driver.close();
-      // The SDK only includes top-level issue messages in Error.message.
+      // В Error.message попадают только ошибки верхнего уровня.
       if (e instanceof Error && "issues" in e) {
         console.error("Local YDB schema setup:", JSON.stringify(e.issues, null, 2));
       }
