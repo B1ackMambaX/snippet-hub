@@ -28,7 +28,7 @@ export const log: RequestHandler = (req, res, next) => {
 export const missing: RequestHandler = (_, res) => {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "Не найдено" } });
 };
-// Express identifies error middleware by its four arguments.
+// Express распознаёт обработчик ошибок по четырём аргументам.
 export const errors: ErrorRequestHandler = (err, _, res, next) => {
   if (res.headersSent) return next(err);
   const send = (

@@ -1,5 +1,7 @@
 resource "yandex_storage_bucket" "ui" {
-  bucket        = var.bucket
+  # Для IAM-токена пользователя каталог нужно указать в самом ресурсе бакета.
+  folder_id     = var.folder_id
+  bucket        = var.bucket_name
   force_destroy = false
   anonymous_access_flags {
     read        = true

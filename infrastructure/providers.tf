@@ -1,7 +1,12 @@
+provider "yandex" {
+  cloud_id  = var.cloud_id
+  folder_id = var.folder_id
+  zone      = local.network.zone
+}
+
 terraform {
   required_version = ">= 1.10, < 2.0"
 
-  # Separate, private operator-provisioned bucket. Never use the frontend bucket.
   backend "s3" {
     endpoints                   = { s3 = "https://storage.yandexcloud.net" }
     key                         = "snippethub/terraform.tfstate"

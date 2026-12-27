@@ -1,12 +1,12 @@
 resource "yandex_alb_target_group" "api" {
-  name = "${var.name}-targets"
+  name = "${local.project_name}-targets"
   target {
     subnet_id  = yandex_vpc_subnet.vm.id
     ip_address = yandex_compute_instance.api.network_interface[0].ip_address
   }
 }
 resource "yandex_alb_backend_group" "api" {
-  name = "${var.name}-api"
+  name = "${local.project_name}-api"
   http_backend {
     name             = "api"
     weight           = 1
@@ -23,16 +23,16 @@ resource "yandex_alb_backend_group" "api" {
   }
 }
 resource "yandex_alb_backend_group" "ui" {
-  name = "${var.name}-ui"
+  name = "${local.project_name}-ui"
   http_backend {
-    name           = "ui"
+    name           = "frontend"
     weight         = 1
     storage_bucket = yandex_storage_bucket.ui.bucket
   }
 }
-resource "yandex_alb_http_router" "main" { name = var.name }
+resource "yandex_alb_http_router" "main" { name = local.project_name }
 resource "yandex_alb_virtual_host" "main" {
-  name           = var.name
+  name           = local.project_name
   http_router_id = yandex_alb_http_router.main.id
   authority      = ["*"]
   dynamic "route" {
@@ -41,7 +41,8 @@ resource "yandex_alb_virtual_host" "main" {
       { name = "api", exact = null, prefix = "/api/", api = true },
       { name = "health", exact = "/health", prefix = null, api = true },
       { name = "index", exact = "/", prefix = null, api = false },
-    { name = "static", exact = null, prefix = "/", api = false }]
+      { name = "static", exact = null, prefix = "/", api = false },
+    ]
     content {
       name = route.value.name
       http_route {
@@ -60,12 +61,8 @@ resource "yandex_alb_virtual_host" "main" {
     }
   }
 }
-resource "yandex_vpc_address" "edge" {
-  name = "${var.name}-ip"
-  external_ipv4_address { zone_id = var.network.zone }
-}
 resource "yandex_alb_load_balancer" "main" {
-  name               = var.name
+  name               = local.project_name
   network_id         = yandex_vpc_network.main.id
   security_group_ids = [yandex_vpc_security_group.alb.id]
   allocation_policy {
@@ -82,7 +79,7 @@ resource "yandex_alb_load_balancer" "main" {
     endpoint {
       ports = [80]
       address {
-        external_ipv4_address { address = local.ip }
+        external_ipv4_address {}
       }
     }
     http {
