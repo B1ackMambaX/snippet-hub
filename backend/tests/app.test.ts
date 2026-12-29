@@ -18,6 +18,20 @@ beforeEach(async () => {
   http = request(app(new JsonRepository(file)));
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
+test("Monium: test POST returns 500 without saving a snippet", async () => {
+  const payload = {
+    title: "MONIUM-500",
+    language: "javascript",
+    description: "test-alert",
+    code: "throw 500;",
+  };
+  await http.post(url).send(payload).expect(500, {
+    error: { code: "INTERNAL_ERROR", message: "Ошибка сервера" },
+  });
+  await http.get(url).expect(200, { items: [] });
+  await http.get("/health").expect(200, { status: "ok" });
+  await http.post(url).send({ ...payload, description: "" }).expect(201);
+});
 test("CRUD across restart", async () => {
   await http.get("/health").expect(200, { status: "ok" });
   await http.get(url).expect(200, { items: [] });

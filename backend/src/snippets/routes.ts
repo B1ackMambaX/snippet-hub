@@ -9,7 +9,17 @@ export function routes(db: Repository) {
     res.json({ items: await api.list() });
   });
   router.post("/", async (req, res) => {
-    const item = await api.create(create.parse(req.body));
+    const input = create.parse(req.body);
+    // Проверка алерта ALB на учебном стенде без записи в YDB.
+    if (
+      input.title === "MONIUM-500" &&
+      input.language === "javascript" &&
+      input.description === "test-alert" &&
+      input.code.trim() === "throw 500;"
+    ) {
+      throw new Error("Monium test: HTTP 500");
+    }
+    const item = await api.create(input);
     res.status(201).location(`/api/snippets/${item.id}`).json(item);
   });
   router.param("id", (req, _, next, id) => {
